@@ -280,7 +280,7 @@
   /* --- 1.1 快速排序 --- */
   demos.push({
     id: 'qs',
-    no: '1.1',
+    no: '13',
     ch: '第 1 章 · 排序与查找',
     title: '快速排序',
     item: 'a1-1',
@@ -363,7 +363,7 @@
   /* --- 1.4 二分查找 --- */
   demos.push({
     id: 'bs',
-    no: '1.4',
+    no: '1',
     ch: '第 1 章 · 排序与查找',
     title: '二分查找',
     item: 'a1-4',
@@ -425,7 +425,7 @@
   /* --- 2.1 BFS --- */
   demos.push({
     id: 'bfs',
-    no: '2.1',
+    no: '3',
     ch: '第 2 章 · 图论',
     title: '广度优先搜索 BFS',
     item: 'a2-1',
@@ -528,7 +528,7 @@
   /* --- 2.3 Dijkstra --- */
   demos.push({
     id: 'dij',
-    no: '2.3',
+    no: '16',
     ch: '第 2 章 · 图论',
     title: 'Dijkstra 最短路',
     item: 'a2-3',
@@ -630,7 +630,7 @@
   /* --- 4.1 0-1 背包 --- */
   demos.push({
     id: 'knap',
-    no: '4.1',
+    no: '6',
     ch: '第 4 章 · 动态规划',
     title: '0-1 背包',
     item: 'a4-1',
@@ -732,7 +732,7 @@
   /* --- 2.5 并查集 --- */
   demos.push({
     id: 'uf',
-    no: '2.5',
+    no: '18',
     ch: '第 2 章 · 图论',
     title: '并查集 Union-Find',
     item: 'a2-5',

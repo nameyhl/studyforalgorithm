@@ -34,17 +34,32 @@
   var ITEM_MAP = {};
   var CH_MAP = {};
   var SEQUENCE = [];
+  var ANCHOR_MAP = {};
+  var ORDER = [];
 
   D.chapters.forEach(function (c) {
     CH_MAP[c.id] = c;
     c.items.forEach(function (it) {
       ITEM_MAP[it.id] = it;
-      SEQUENCE.push({
-        route: '#/' + it.id,
-        label: it.no + ' ' + it.title,
-        type: 'item',
-        data: it
-      });
+      ANCHOR_MAP[it.no + '-' + slugify(it.title)] = it.id;
+    });
+  });
+
+  // 全书按难度排序的阅读顺序（编号 1～40），兼容没有 sequence 的旧数据
+  ORDER = (D.sequence || []).map(function (id) { return ITEM_MAP[id]; }).filter(Boolean);
+  if (ORDER.length !== Object.keys(ITEM_MAP).length) {
+    ORDER = [];
+    D.chapters.forEach(function (c) {
+      c.items.forEach(function (it) { ORDER.push(it); });
+    });
+  }
+  ORDER.sort(function (a, b) { return Number(a.no) - Number(b.no); });
+  ORDER.forEach(function (it) {
+    SEQUENCE.push({
+      route: '#/' + it.id,
+      label: it.no + ' ' + it.title,
+      type: 'item',
+      data: it
     });
   });
 
@@ -113,6 +128,15 @@
     return /[\u3000-\u303f\u4e00-\u9fa5\uff00-\uffef]/.test(ch);
   }
 
+  // 与文档锚点保持一致：小写、去掉括号、空格转连字符
+  function slugify(s) {
+    return String(s)
+      .toLowerCase()
+      .replace(/[（(]([^）)]*)[）)]/g, '$1')
+      .replace(/[\s·]+/g, '-')
+      .replace(/[^0-9a-z\u4e00-\u9fa5-]/g, '');
+  }
+
   /* ===== 行内 Markdown ===== */
   function inlineMd(text) {
     var codes = [];
@@ -145,14 +169,14 @@
     if (href.indexOf('#/') === 0) return href;
     if (href.indexOf('附录') >= 0) return '#/appendix';
 
+    var anchor = href.slice(1);
+    if (ANCHOR_MAP[anchor]) return '#/' + ANCHOR_MAP[anchor];
+
     var m = href.match(/^#第-(\d+)-章/);
     if (m) {
       var ch = D.chapters.filter(function (c) { return String(c.num) === m[1]; })[0];
       return ch ? '#/' + ch.items[0].id : '#/';
     }
-
-    m = href.match(/^#(\d)(\d+)-/);
-    if (m) return '#/a' + m[1] + '-' + m[2];
 
     return href;
   }
@@ -387,14 +411,26 @@
     var html = '<a class="nav-item" href="#/" data-route="#/">' +
       '<span class="no">◆</span><span class="tt">概览</span></a>';
 
-    D.chapters.forEach(function (c) {
-      html += '<div class="nav-group" data-ch="' + c.id + '">' +
-        '<div class="nav-group-title" data-ch="' + c.id + '">' +
-        '<span class="num">' + c.num + '</span><span>' + esc(c.title) + '</span></div>' +
+    var LEVELS = [
+      { d: 1, name: '入门' },
+      { d: 2, name: '进阶' },
+      { d: 3, name: '困难' }
+    ];
+
+    LEVELS.forEach(function (lv) {
+      var list = ORDER.filter(function (it) { return it.difficulty === lv.d; });
+      if (!list.length) return;
+      html += '<div class="nav-group" data-ch="L' + lv.d + '">' +
+        '<div class="nav-group-title" data-ch="L' + lv.d + '">' +
+        '<span class="num">' + list.length + '</span><span>' + lv.name + '</span></div>' +
         '<div class="nav-items">' +
-        c.items.map(function (it) {
+        list.map(function (it) {
+          var c = CH_MAP[it.chapter];
           return '<a class="nav-item" href="#/' + it.id + '" data-route="#/' + it.id + '" data-id="' + it.id + '">' +
-            '<span class="no">' + it.no + '</span><span class="tt">' + esc(it.title) + '</span>' +
+            '<span class="no">' + it.no + '</span>' +
+            '<span class="tt-wrap"><span class="tt">' + esc(it.title) + '</span>' +
+            '<span class="ch">' + esc(c ? c.title : '') + '</span></span>' +
+            '<span class="lv lv' + lv.d + '">' + lv.name + '</span>' +
             '<span class="dot"></span></a>';
         }).join('') +
         '</div></div>';
@@ -548,7 +584,8 @@
       '<div class="page-head">' +
       '<div class="tags">' +
       '<span class="tag">第 ' + ch.num + ' 章 · ' + esc(ch.title) + '</span>' +
-      '<span class="tag ghost">' + it.no + '</span>' +
+      '<span class="tag ghost">No. ' + it.no + '</span>' +
+      '<span class="tag lv lv' + it.difficulty + '">' + esc(it.level) + '</span>' +
       '</div>' +
       '<h1>' + esc(it.title) + '</h1>' +
       '<div class="sub">' + esc(ch.title) + ' · JavaScript / Python 双语言实现</div>' +
