@@ -401,11 +401,11 @@
     });
 
     html += '<div class="nav-group" data-ch="pages">' +
-      '<div class="nav-group-title"><span class="num">8</span><span>路线与速查</span></div>' +
+      '<div class="nav-group-title"><span class="num">路</span><span>路线与速查</span></div>' +
       '<div class="nav-items">' +
       D.pages.map(function (p) {
         return '<a class="nav-item" href="#/' + p.id + '" data-route="#/' + p.id + '">' +
-          '<span class="no">' + (p.id === 'ch8' ? '8' : '附') + '</span>' +
+          '<span class="no">' + (p.id === 'ch8' ? '路' : '附') + '</span>' +
           '<span class="tt">' + esc(p.title) + '</span><span class="dot"></span></a>';
       }).join('') +
       '</div></div>';
@@ -497,8 +497,8 @@
         ? '三阶段学习路线、按题型索引表与刷题方法。'
         : '所有算法的时间 / 空间复杂度与关键前提，一页速查。';
       return '<a class="chapter-card" href="#/' + p.id + '">' +
-        '<div class="cc-top"><span class="cc-num">' + (p.id === 'ch8' ? '第 8 章' : '附录') + '</span>' +
-        '<span class="cc-count">' + (p.id === 'ch8' ? '学习路线' : '速查表') + '</span></div>' +
+        '<div class="cc-top"><span class="cc-num">' + (p.id === 'ch8' ? '学习路线' : '附录') + '</span>' +
+        '<span class="cc-count">' + (p.id === 'ch8' ? '路线 + 索引' : '速查表') + '</span></div>' +
         '<h3>' + esc(p.title) + '</h3><p>' + esc(desc) + '</p></a>';
     }).join('');
 
@@ -558,19 +558,31 @@
       '</div>' +
       '</div>' +
       '<div class="card"><h2>原理</h2><div class="prose">' + renderMd(it.principle) + '</div></div>' +
-      '<div class="card code-card">' +
-      '<div class="code-head"><h2>实现</h2><div class="tabs">' + tabs + '</div>' +
-      '<button class="copy-btn" id="copy-btn">复制</button></div>' +
+      '<div class="card wb-card">' +
+      '<div class="wb-head">' +
+      '<div class="wb-switch" id="wb-switch">' +
+      '<button class="wb-btn active" data-pane="code" aria-selected="true">代码实现</button>' +
+      (demo ? '<button class="wb-btn" data-pane="viz" aria-selected="false">动画演示</button>' : '') +
+      '</div>' +
+      '<div class="wb-tools" id="wb-tools">' +
+      '<div class="tabs">' + tabs + '</div>' +
+      '<button class="copy-btn" id="copy-btn">复制</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="wb-body">' +
+      '<div class="wb-pane is-active" id="pane-code">' +
       '<pre class="code" id="code-area">' + renderCode(codeOf(it, lang), lang) + '</pre>' +
       '</div>' +
       (demo
-        ? '<div class="card viz-card"><h2>动画</h2>' +
+        ? '<div class="wb-pane" id="pane-viz">' +
           '<p class="viz-lead">' + esc(demo.desc) + '</p>' +
           '<div id="viz-mount"></div>' +
           '<p class="viz-hint">空格 播放 / 暂停，← → 单步；拖动进度条可跳到任意一步。' +
           '<a href="visual.html#' + demo.id + '">在新页面打开 →</a></p>' +
           '</div>'
         : '') +
+      '</div>' +
+      '</div>' +
       '<div class="card"><h2>常见题型</h2><div class="prose">' + renderMd(it.problems) + '</div></div>' +
       '<div class="card pitfalls"><h2>复杂度与易错点</h2><div class="prose">' + renderMd(it.pitfalls) + '</div></div>' +
       pagerHtml(prev, next);
@@ -595,6 +607,31 @@
 
     copyBtn.addEventListener('click', function () {
       copyText(codeOf(it, lang), copyBtn);
+    });
+
+    // 代码 / 动画 面板切换（两栏同高，靠 CSS 固定高度，切换不改变卡片尺寸）
+    var wbBtns = content.querySelectorAll('.wb-btn');
+    var wbTools = document.getElementById('wb-tools');
+    wbBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pane = btn.getAttribute('data-pane');
+        wbBtns.forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-selected', String(b === btn));
+        });
+        content.querySelectorAll('.wb-pane').forEach(function (p) {
+          p.classList.toggle('is-active', p.id === 'pane-' + pane);
+        });
+        // 语言切换与复制只对代码面板有意义
+        if (wbTools) wbTools.style.visibility = pane === 'code' ? '' : 'hidden';
+
+        if (pane === 'viz') {
+          // 动画容器在隐藏状态下量不到尺寸，显示后重新测量画布
+          if (window.ALGO_VIZ && window.ALGO_VIZ.resize) window.ALGO_VIZ.resize();
+        } else if (window.ALGO_VIZ && window.ALGO_VIZ.pause) {
+          window.ALGO_VIZ.pause();
+        }
+      });
     });
 
     // 挂载动画播放器（原理 → 实现 → 动画 的第三块）

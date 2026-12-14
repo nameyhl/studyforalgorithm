@@ -720,31 +720,137 @@ html[data-theme="light"] .tok-c { color: #7d8899; }
   .stats { grid-template-columns: 1fr 1fr; }
   .chapter-grid { grid-template-columns: 1fr; }
   .code-head { flex-wrap: wrap; }
+  .wb-head { flex-wrap: wrap; row-gap: 10px; }
+  .wb-tools { margin-left: 0; }
+  .wb-body { height: clamp(420px, 70vh, 520px); }
 }
 
-/* ===== 学习页内嵌动画：原理 → 实现 → 动画 ===== */
-.viz-card .viz-lead {
-  margin: -4px 0 14px;
+/* ===== 学习页「代码实现 / 动画演示」切换面板 ===== */
+.wb-card { padding: 16px 0 0; overflow: hidden; }
+
+.wb-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px 12px;
+}
+
+.wb-switch {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+}
+
+.wb-btn {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wb-btn:hover { color: var(--text); }
+
+.wb-btn.active {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
+}
+
+.wb-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.wb-tools .copy-btn { margin-left: 0; }
+
+/* 固定高度：代码与动画两个面板共用，切换时卡片高度不变 */
+.wb-body {
+  position: relative;
+  height: clamp(480px, 64vh, 620px);
+  border-top: 1px solid var(--border);
+  background: var(--code-bg);
+}
+
+.wb-pane {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: auto;
+}
+
+.wb-pane.is-active { display: block; }
+
+#pane-code pre.code {
+  min-height: 100%;
+  border-top: 0;
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+#pane-viz.is-active {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px 16px;
+  background: var(--panel);
+}
+
+#pane-viz .viz-lead {
+  flex: 0 0 auto;
+  margin: 0;
   font-size: 13.5px;
   line-height: 1.7;
   color: var(--muted);
 }
 
-.viz-card #stage {
-  height: clamp(280px, 40vh, 400px);
+#viz-mount {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.viz-card .legend {
-  margin-top: 12px;
+#viz-mount .stage-box {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.viz-card .viz-hint {
-  margin: 12px 0 0;
+#viz-mount #stage {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+#viz-mount .controls {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+#viz-mount .legend {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+#pane-viz .viz-hint {
+  flex: 0 0 auto;
+  margin: 0;
   font-size: 12px;
   color: var(--faint);
 }
 
-.viz-card .viz-hint a {
+#pane-viz .viz-hint a {
   color: var(--accent);
   margin-left: 6px;
 }

@@ -264,6 +264,10 @@
     // 把播放器挂到任意容器（学习页的「动画」卡片），返回是否成功
     mount: mount,
     unmount: unmount,
+    // 容器由隐藏变为可见后重新测量画布尺寸
+    resize: fit,
+    // 切回代码面板时暂停播放，避免后台空转
+    pause: pause,
     // 主题切换后重新读取配色并重绘
     refresh: function () { readPalette(); draw(); }
   };
