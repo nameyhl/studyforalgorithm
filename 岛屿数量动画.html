@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>岛屿数量 · BFS / DFS 动画</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #101720;
+    --panel-2: #151e29;
+    --border: #22303f;
+    --text: #e6edf3;
+    --muted: #8b98a9;
+    --faint: #5b6a7c;
+    --accent: #4c8dff;
+    --accent-soft: rgba(76, 141, 255, .14);
+    --ok: #3fb950;
+    --warn: #d29922;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 460px at 12% -8%, rgba(76, 141, 255, .10), transparent 60%),
+      radial-gradient(760px 420px at 96% 0%, rgba(63, 185, 80, .06), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 28px 22px 56px;
+  }
+
+  .top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .kicker {
+    font-size: 11px;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    margin: 0 0 7px;
+    font-size: 28px;
+    letter-spacing: -.4px;
+  }
+
+  .sub {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .modes {
+    display: flex;
+    padding: 4px;
+    gap: 4px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--panel);
+  }
+
+  .mode {
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+
+  .mode:hover { color: var(--text); }
+
+  .mode.active {
+    background: var(--accent-soft);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px rgba(76, 141, 255, .35);
+  }
+
+  .stage {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--panel);
+    box-shadow: 0 24px 60px -34px rgba(0, 0, 0, .9);
+  }
+
+  #stage {
+    display: block;
+    width: 100%;
+    height: clamp(360px, 54vh, 520px);
+  }
+
+  .caption-bar {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-height: 64px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--panel-2);
+  }
+
+  .badge {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    padding: 3px 8px;
+    border: 1px solid rgba(76, 141, 255, .3);
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .caption {
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+
+  .ctl {
+    height: 36px;
+    min-width: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color .15s, color .15s;
+  }
+
+  .ctl:hover:not(:disabled) { border-color: var(--accent); }
+  .ctl:disabled { opacity: .38; cursor: default; }
+
+  .ctl.primary {
+    min-width: 92px;
+    border-color: rgba(76, 141, 255, .45);
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+
+  select.ctl { padding: 0 7px; }
+
+  .seek {
+    flex: 1 1 200px;
+    min-width: 150px;
+    height: 36px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 13px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  .dot.water { background: #0a1017; box-shadow: inset 0 0 0 1px #2a3846; }
+  .dot.land { background: #16202b; box-shadow: inset 0 0 0 1px #3a4b5d; }
+  .dot.front { background: rgba(210, 153, 34, .3); box-shadow: inset 0 0 0 1px var(--warn); }
+  .dot.visited { background: var(--ok); }
+  .dot.current { background: var(--accent); }
+
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .note {
+    padding: 16px 17px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel);
+  }
+
+  .note h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    font-size: 13px;
+    letter-spacing: .3px;
+  }
+
+  .note h3::before {
+    content: "";
+    width: 3px;
+    height: 13px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+
+  .note:nth-child(2) h3::before { background: var(--warn); }
+  .note:nth-child(3) h3::before { background: var(--ok); }
+
+  .note p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+
+  .foot {
+    margin: 18px 0 0;
+    color: var(--faint);
+    font-size: 12px;
+    line-height: 1.7;
+  }
+
+  @media (max-width: 780px) {
+    .wrap { padding: 20px 14px 42px; }
+    h1 { font-size: 23px; }
+    .sub { font-size: 13px; }
+    .modes { width: 100%; }
+    .mode { flex: 1; }
+    .notes { grid-template-columns: 1fr; }
+    #stage { height: 380px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="kicker">Algorithm Animation</div>
+      <h1>岛屿数量</h1>
+      <p class="sub">1 是陆地，0 是水，上下左右四连通。扫描网格，用 BFS 或 DFS 把整座岛“染色”。</p>
+    </div>
+    <div class="modes" role="group" aria-label="选择遍历算法">
+      <button id="mode-bfs" class="mode active" type="button">BFS · 队列</button>
+      <button id="mode-dfs" class="mode" type="button">DFS · 栈</button>
+    </div>
+  </header>
+
+  <section class="stage">
+    <canvas id="stage" aria-label="岛屿数量动画画布"></canvas>
+    <div class="caption-bar">
+      <span class="badge" id="badge">1 / 1</span>
+      <span class="caption" id="caption"></span>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button class="ctl" id="reset" type="button" title="回到第一步">↺</button>
+    <button class="ctl" id="prev" type="button" title="上一步">‹</button>
+    <button class="ctl primary" id="play" type="button">▶ 播放</button>
+    <button class="ctl" id="next" type="button" title="下一步">›</button>
+    <select class="ctl" id="speed" title="播放速度">
+      <option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option>
+      <option value="1.5">1.5×</option>
+      <option value="2">2×</option>
+      <option value="4">4×</option>
+    </select>
+    <input class="seek" id="seek" type="range" min="0" max="1" value="0" step="1" aria-label="播放进度">
+  </div>
+
+  <div class="legend">
+    <span><i class="dot water"></i>水 0</span>
+    <span><i class="dot land"></i>未访问陆地 1</span>
+    <span><i class="dot front"></i>已标记，等待访问</span>
+    <span><i class="dot visited"></i>已访问陆地（数字为次序）</span>
+    <span><i class="dot current"></i>当前格子</span>
+  </div>
+
+  <section class="notes">
+    <article class="note">
+      <h3>核心思路</h3>
+      <p>逐格扫描。遇到未访问的 1，就把岛屿数加一，并从它出发把整座岛全部标记；之后扫描到已标记的陆地直接跳过，所以每座岛只会被计一次。</p>
+    </article>
+    <article class="note">
+      <h3>BFS · 队列</h3>
+      <p>先进先出。弹出队首，把四周未访问的陆地标记后加入队尾。访问顺序像水波一样一层层向外扩散，天然按距离推进。</p>
+    </article>
+    <article class="note">
+      <h3>DFS · 栈</h3>
+      <p>后进先出。弹出一个格子后把未访问的邻居压栈，最后压入的最先被处理，于是一条路走到底；走不通再弹栈回溯。</p>
+    </article>
+  </section>
+
+  <p class="foot">
+    两种遍历的访问次序不同，但连通块的划分完全一致。每个格子最多进出容器一次，时间与空间复杂度均为 O(R×C)。<br>
+    快捷键：空格 播放 / 暂停，← → 单步。
+  </p>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var GRID = [
+    [1, 1, 0, 0, 1, 0],
+    [1, 0, 0, 1, 1, 0],
+    [0, 0, 1, 0, 0, 0],
+    [0, 0, 1, 1, 0, 1],
+    [1, 0, 0, 0, 0, 1],
+    [1, 1, 0, 1, 1, 0]
+  ];
+  var R = GRID.length;
+  var C = GRID[0].length;
+  var DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]];   // 上、右、下、左
+
+  var LAND = 0;
+  (function () {
+    for (var i = 0; i < R; i++) {
+      for (var j = 0; j < C; j++) {
+        if (GRID[i][j] === 1) LAND++;
+      }
+    }
+  })();
+
+  var COLORS = {
+    water: { fill: '#0a1017', border: '#1a2532', text: '#33404f' },
+    land: { fill: '#16202b', border: '#2a3846', text: '#8494a7' },
+    front: { fill: 'rgba(210,153,34,0.16)', border: '#d29922', text: '#f0c674' },
+    visited: { fill: '#2ea043', border: '#3fb950', text: '#03150a' },
+    current: { fill: '#3b82f6', border: '#93c5fd', text: '#f4f9ff' }
+  };
+
+  var SANS = 'ui-sans-serif, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
+  var MONO = 'ui-monospace, Consolas, monospace';
+
+  var canvas = document.getElementById('stage');
+  var ctx = canvas.getContext('2d');
+  var W = 0;
+  var H = 0;
+
+  var steps = [];
+  var mode = 'bfs';
+  var idx = 0;
+  var speed = 1;
+  var playing = false;
+  var timer = null;
+
+  /* ==================== 步骤生成 ==================== */
+
+  function zeros() {
+    var m = [];
+    for (var i = 0; i < R; i++) {
+      var row = [];
+      for (var j = 0; j < C; j++) row.push(0);
+      m.push(row);
+    }
+    return m;
+  }
+
+  function clone2(m) {
+    return m.map(function (row) { return row.slice(); });
+  }
+
+  function buildSteps(mode) {
+    var list = [];
+    var vis = zeros();
+    var order = zeros();
+    var islandOf = zeros();
+    var bag = [];
+    var visitedN = 0;
+    var islands = 0;
+    var isBFS = mode === 'bfs';
+
+    function snap(cap, extra, hold) {
+      var st = {
+        cells: GRID,
+        rows: R,
+        cols: C,
+        vis: clone2(vis),
+        order: clone2(order),
+        queue: bag.map(function (p) { return [p[0], p[1]]; }),
+        count: islands,
+        visitCount: visitedN,
+        landTotal: LAND,
+        mode: mode,
+        scan: null,
+        cur: null,
+        phase: '准备'
+      };
+      if (extra) {
+        Object.keys(extra).forEach(function (k) { st[k] = extra[k]; });
+      }
+      list.push({ cap: cap, hold: hold || 520, state: st });
+    }
+
+    snap(isBFS
+      ? '思路：扫描每个格子。遇到未访问的 1，岛屿数加一，然后用 BFS 把与它相连的陆地全部标记。标记过的格子之后再被扫描到，直接跳过。'
+      : '思路：扫描每个格子。遇到未访问的 1，岛屿数加一，然后用 DFS 把与它相连的陆地全部标记；区别只是把队列换成栈，优先沿一个方向深入。',
+      { phase: '准备' }, 1300);
+
+    for (var r = 0; r < R; r++) {
+      for (var c = 0; c < C; c++) {
+        if (GRID[r][c] === 0) {
+          snap('扫描 (' + r + ',' + c + ')：是水 0，跳过。', { scan: [r, c], phase: '扫描' }, 220);
+          continue;
+        }
+
+        if (vis[r][c] === 1) {
+          snap('扫描 (' + r + ',' + c + ')：已属于第 ' + islandOf[r][c] + ' 座岛屿，跳过，避免重复计数。',
+            { scan: [r, c], phase: '扫描' }, 320);
+          continue;
+        }
+
+        islands++;
+        var sid = islands;
+        var sr = r;
+        var sc = c;
+
+        vis[r][c] = 2;
+        islandOf[r][c] = sid;
+        bag.push([r, c]);
+
+        snap(isBFS
+          ? '扫描 (' + r + ',' + c + ') 是未访问的陆地 ⇒ 发现第 ' + islands + ' 座岛屿，计数 +1。起点入队，开始 BFS 洪水填充。'
+          : '扫描 (' + r + ',' + c + ') 是未访问的陆地 ⇒ 发现第 ' + islands + ' 座岛屿，计数 +1。起点压栈，开始 DFS 洪水填充。',
+          { scan: [r, c], cur: [r, c], phase: '发现新岛屿' }, 900);
+
+        while (bag.length) {
+          var u = isBFS ? bag.shift() : bag.pop();
+          vis[u[0]][u[1]] = 1;
+          islandOf[u[0]][u[1]] = sid;
+          visitedN++;
+          order[u[0]][u[1]] = visitedN;
+
+          var found = [];
+          DIRS.forEach(function (d) {
+            var nr = u[0] + d[0];
+            var nc = u[1] + d[1];
+            if (nr < 0 || nr >= R || nc < 0 || nc >= C) return;
+            if (GRID[nr][nc] !== 1 || vis[nr][nc] !== 0) return;
+            vis[nr][nc] = 2;
+            islandOf[nr][nc] = sid;
+            bag.push([nr, nc]);
+            found.push([nr, nc]);
+          });
+
+          var cap = isBFS
+            ? '出队 (' + u[0] + ',' + u[1] + ')，标记为已访问（第 ' + visitedN + ' 个）。'
+            : '弹出栈顶 (' + u[0] + ',' + u[1] + ')，标记为已访问（第 ' + visitedN + ' 个）。';
+
+          if (found.length) {
+            var names = found.map(function (p) { return '(' + p[0] + ',' + p[1] + ')'; }).join('、');
+            if (isBFS) {
+              cap += '检查上下左右，发现 ' + found.length + ' 块未访问陆地 ' + names + '，标记后加入队尾。';
+            } else {
+              var top = found[found.length - 1];
+              cap += '把 ' + names + ' 压栈；最后压入的 (' + top[0] + ',' + top[1] + ') 在栈顶，下一步先走它。';
+            }
+          } else {
+            cap += isBFS ? '四周没有新邻居，继续取队首。' : '没有未访问的邻居，回溯到栈里的上一个节点。';
+          }
+
+          snap(cap, {
+            scan: [sr, sc],
+            cur: [u[0], u[1]],
+            phase: isBFS ? 'BFS 填充' : 'DFS 填充'
+          }, found.length ? 800 : 620);
+        }
+
+        snap('第 ' + islands + ' 座岛屿处理完毕：' + (isBFS ? '队列' : '栈') +
+          '已空，与 (' + sr + ',' + sc + ') 连通的陆地全部被标记。继续扫描后面的格子。',
+          { scan: [sr, sc], phase: '岛屿封闭' }, 880);
+      }
+    }
+
+    snap('扫描结束，共找到 ' + islands + ' 座岛屿，答案是 ' + islands +
+      '。每个格子最多进出容器一次，时间复杂度 O(R×C)，额外空间 O(R×C)。',
+      { phase: '完成' }, 1700);
+
+    return list;
+  }
+
+  /* ==================== 画布绘制 ==================== */
+
+  function roundRect(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function label(txt, x, y, color, size, align, weight) {
+    ctx.fillStyle = color;
+    ctx.font = (weight || 400) + ' ' + (size || 12) + 'px ' + SANS;
+    ctx.textAlign = align || 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(txt, x, y);
+  }
+
+  function mono(txt, x, y, color, size, align) {
+    ctx.fillStyle = color;
+    ctx.font = (size || 12) + 'px ' + MONO;
+    ctx.textAlign = align || 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(txt, x, y);
+  }
+
+  function draw() {
+    if (!steps.length) return;
+
+    var st = steps[idx].state;
+    var wide = W >= 740;
+    var panelW = wide ? 208 : 0;
+    var padX = 22;
+    var top = 50;
+    var bottom = wide ? 36 : 84;
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0e131a';
+    ctx.fillRect(0, 0, W, H);
+
+    var cell = Math.min(
+      (W - padX * 2 - (wide ? panelW + 40 : 0)) / C,
+      (H - top - bottom) / R,
+      62
+    );
+    cell = Math.max(16, cell);
+
+    var gw = cell * C;
+    var gh = cell * R;
+    var x0;
+    var panelX = 0;
+
+    if (wide) {
+      var totalW = gw + 40 + panelW;
+      x0 = Math.max(padX, (W - totalW) / 2);
+      panelX = x0 + gw + 40;
+    } else {
+      x0 = (W - gw) / 2;
+    }
+
+    var y0 = top + Math.max(0, (H - top - bottom - gh) / 2);
+    var r;
+    var c;
+
+    // 顶部状态
+    var head = st.scan
+      ? '扫描 (' + st.scan[0] + ',' + st.scan[1] + ')' + (st.cur ? ' · 洪水填充中' : '')
+      : (st.phase === '完成' ? '扫描结束' : '准备扫描');
+    label(head, padX, 25, COLORS.land.text, 12.5, 'left', 600);
+    if (!wide) {
+      label('岛屿数 ' + st.count, W - padX, 25, '#60a5fa', 13, 'right', 700);
+    }
+
+    // 行列编号
+    for (c = 0; c < C; c++) {
+      mono(String(c), x0 + c * cell + cell / 2, y0 - 12, '#506072', 9);
+    }
+    for (r = 0; r < R; r++) {
+      mono(String(r), x0 - 12, y0 + r * cell + cell / 2, '#506072', 9);
+    }
+
+    // 网格
+    for (r = 0; r < R; r++) {
+      for (c = 0; c < C; c++) {
+        var x = x0 + c * cell;
+        var y = y0 + r * cell;
+        var v = st.vis[r] ? st.vis[r][c] : 0;
+        var isWater = st.cells[r][c] === 0;
+        var isCur = st.cur && st.cur[0] === r && st.cur[1] === c;
+        var no = st.order[r] ? st.order[r][c] : 0;
+        var skin = COLORS.land;
+        var txt = '1';
+
+        if (isWater) {
+          skin = COLORS.water;
+          txt = '0';
+        } else if (v === 1) {
+          skin = COLORS.visited;
+          txt = no ? String(no) : '·';
+        } else if (v === 2) {
+          skin = COLORS.front;
+        }
+        if (isCur) {
+          skin = COLORS.current;
+          txt = no ? String(no) : '1';
+        }
+
+        ctx.fillStyle = skin.fill;
+        roundRect(x + 3, y + 3, cell - 6, cell - 6, Math.min(9, cell * 0.2));
+        ctx.fill();
+
+        ctx.strokeStyle = skin.border;
+        ctx.lineWidth = (isCur || v === 2) ? 2 : 1;
+        roundRect(x + 3, y + 3, cell - 6, cell - 6, Math.min(9, cell * 0.2));
+        ctx.stroke();
+
+        mono(txt, x + cell / 2, y + cell / 2 + 0.5, skin.text,
+          Math.min(15, Math.max(9, cell * 0.3)));
+
+        if (st.scan && st.scan[0] === r && st.scan[1] === c && !isCur) {
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = '#60a5fa';
+          ctx.lineWidth = 2;
+          roundRect(x + 1.5, y + 1.5, cell - 3, cell - 3, Math.min(10, cell * 0.22));
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+    }
+
+    // 右侧信息面板
+    if (wide) {
+      var px = panelX;
+
+      ctx.beginPath();
+      ctx.moveTo(px - 22, 42);
+      ctx.lineTo(px - 22, H - 40);
+      ctx.strokeStyle = '#1e2b39';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      label('岛屿数', px, 54, '#8b98a9', 12);
+      label(String(st.count), px, 94, '#60a5fa', 42, 'left', 700);
+      label('已访问 ' + st.visitCount + ' / ' + st.landTotal + ' 块陆地', px, 122, '#8b98a9', 12);
+
+      // 访问进度条
+      var barW = panelW - 6;
+      ctx.fillStyle = '#1b2633';
+      roundRect(px, 136, barW, 5, 3);
+      ctx.fill();
+      if (st.landTotal) {
+        ctx.fillStyle = '#3fb950';
+        roundRect(px, 136, Math.max(3, barW * st.visitCount / st.landTotal), 5, 3);
+        ctx.fill();
+      }
+
+      label(st.mode === 'dfs' ? '栈（栈底 → 栈顶）' : '队列（队首 → 队尾）',
+        px, 164, '#8b98a9', 12, 'left', 600);
+
+      var q = st.queue;
+      var chipH = 24;
+      var chipTop = 182;
+      var maxShow = Math.max(2, Math.floor((H - chipTop - 34) / (chipH + 6)));
+      var shown = q.length > maxShow
+        ? (st.mode === 'dfs' ? q.slice(q.length - maxShow) : q.slice(0, maxShow))
+        : q;
+      var hidden = q.length - shown.length;
+
+      if (!shown.length) {
+        label('（空）', px, chipTop, '#5b6a7c', 11.5);
+      }
+
+      shown.forEach(function (it, i) {
+        var on = st.mode === 'dfs' ? i === shown.length - 1 : i === 0;
+        var yy = chipTop + i * (chipH + 6);
+
+        ctx.fillStyle = on ? 'rgba(76,141,255,0.18)' : '#151e29';
+        roundRect(px, yy, panelW - 6, chipH, 6);
+        ctx.fill();
+        ctx.strokeStyle = on ? '#4c8dff' : '#22303f';
+        ctx.lineWidth = 1;
+        roundRect(px, yy, panelW - 6, chipH, 6);
+        ctx.stroke();
+
+        mono('(' + it[0] + ',' + it[1] + ')', px + 10, yy + chipH / 2,
+          on ? '#dbe9ff' : '#c3ccd8', 11, 'left');
+        if (on) {
+          label(st.mode === 'dfs' ? '栈顶' : '队首', px + panelW - 16, yy + chipH / 2,
+            '#60a5fa', 9, 'right', 600);
+        }
+      });
+
+      if (hidden > 0) {
+        label('… 还有 ' + hidden + ' 个', px, chipTop + shown.length * (chipH + 6) + 3,
+          '#5b6a7c', 10);
+      }
+    } else {
+      var line = st.queue.map(function (p) { return '(' + p[0] + ',' + p[1] + ')'; }).join(' ');
+      label((st.mode === 'dfs' ? '栈：' : '队列：') + (line || '（空）'),
+        padX, H - 52, '#8b98a9', 11.5);
+      label('已访问 ' + st.visitCount + ' / ' + st.landTotal + ' 块陆地',
+        padX, H - 28, '#5b6a7c', 11.5);
+    }
+  }
+
+  /* ==================== 尺寸适配 ==================== */
+
+  function fit() {
+    var rect = canvas.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(320, rect.width);
+    H = Math.max(280, rect.height);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  /* ==================== 播放控制 ==================== */
+
+  function syncUI() {
+    var s = steps[idx];
+    document.getElementById('badge').textContent = (idx + 1) + ' / ' + steps.length;
+    document.getElementById('caption').textContent = s.cap;
+
+    var seek = document.getElementById('seek');
+    seek.max = String(steps.length - 1);
+    seek.value = String(idx);
+
+    document.getElementById('prev').disabled = idx === 0;
+    document.getElementById('next').disabled = idx === steps.length - 1;
+    document.getElementById('play').textContent = playing
+      ? '❚❚ 暂停'
+      : (idx >= steps.length - 1 ? '▶ 重播' : '▶ 播放');
+
+    draw();
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    if (!playing) return;
+    if (idx >= steps.length - 1) {
+      playing = false;
+      syncUI();
+      return;
+    }
+    timer = setTimeout(function () {
+      goto(idx + 1);
+    }, Math.max(110, steps[idx].hold / speed));
+  }
+
+  function goto(i) {
+    idx = Math.max(0, Math.min(steps.length - 1, i));
+    syncUI();
+    if (playing) schedule();
+  }
+
+  function play() {
+    if (playing) return;
+    if (idx >= steps.length - 1) idx = 0;
+    playing = true;
+    syncUI();
+    schedule();
+  }
+
+  function pause() {
+    playing = false;
+    clearTimeout(timer);
+    syncUI();
+  }
+
+  function step(d) {
+    pause();
+    goto(idx + d);
+  }
+
+  function setMode(m) {
+    mode = m;
+    pause();
+    steps = buildSteps(mode);
+    idx = 0;
+    document.getElementById('mode-bfs').classList.toggle('active', m === 'bfs');
+    document.getElementById('mode-dfs').classList.toggle('active', m === 'dfs');
+    syncUI();
+  }
+
+  document.getElementById('mode-bfs').addEventListener('click', function () { setMode('bfs'); });
+  document.getElementById('mode-dfs').addEventListener('click', function () { setMode('dfs'); });
+
+  document.getElementById('play').addEventListener('click', function () {
+    if (playing) pause();
+    else play();
+  });
+  document.getElementById('next').addEventListener('click', function () { step(1); });
+  document.getElementById('prev').addEventListener('click', function () { step(-1); });
+  document.getElementById('reset').addEventListener('click', function () {
+    pause();
+    goto(0);
+  });
+
+  document.getElementById('speed').addEventListener('change', function (e) {
+    speed = parseFloat(e.target.value) || 1;
+    if (playing) schedule();
+  });
+
+  document.getElementById('seek').addEventListener('input', function (e) {
+    pause();
+    goto(parseInt(e.target.value, 10) || 0);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+    if (e.key === ' ') {
+      e.preventDefault();
+      if (playing) pause();
+      else play();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      step(1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      step(-1);
+    }
+  });
+
+  window.addEventListener('resize', fit);
+
+  /* ==================== 启动 ==================== */
+
+  steps = buildSteps('bfs');
+  fit();
+  syncUI();
+})();
+</script>
+</body>
+</html>

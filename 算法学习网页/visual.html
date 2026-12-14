@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>算法动画 · 算法学习手册</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/visual.css">
+</head>
+<body class="viz-body">
+
+<header class="viz-top">
+  <a class="back" href="index.html">← 学习手册</a>
+  <div class="viz-title">算法动画<span>Canvas 逐步演示 · 带字幕</span></div>
+  <div class="top-actions">
+    <button id="theme-btn" class="icon-btn" title="切换明暗主题" aria-label="切换主题">◐</button>
+  </div>
+</header>
+
+<main class="viz-main">
+  <div class="viz-groups" id="groups"></div>
+  <div class="viz-tabs" id="tabs"></div>
+
+  <div class="viz-head">
+    <div class="tags">
+      <span class="tag" id="v-no">1.1</span>
+      <span class="tag ghost" id="v-ch">第 1 章</span>
+    </div>
+    <h1 id="v-title">快速排序</h1>
+    <p id="v-desc"></p>
+  </div>
+
+  <div class="stage-box">
+    <canvas id="stage"></canvas>
+    <div class="subtitle">
+      <span class="step-badge" id="step-badge">1 / 1</span>
+      <span id="caption"></span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="btn-reset" class="ctl" title="回到第一步">↺</button>
+    <button id="btn-prev" class="ctl" title="上一步">‹</button>
+    <button id="btn-play" class="ctl play">▶ 播放</button>
+    <button id="btn-next" class="ctl" title="下一步">›</button>
+    <select id="speed" class="ctl" title="播放速度">
+      <option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option>
+      <option value="1.5">1.5×</option>
+      <option value="2">2×</option>
+      <option value="4">4×</option>
+    </select>
+    <input id="seek" class="seek" type="range" min="0" max="1" value="0" step="1" aria-label="进度">
+    <a id="v-link" class="ctl ghost" href="index.html">查看原理 →</a>
+  </div>
+
+  <div class="legend" id="legend"></div>
+  <p class="hint">快捷键：空格 播放 / 暂停，← → 单步；拖动进度条可直接跳到任意一步。</p>
+</main>
+
+<script src="js/visual.js"></script>
+<script src="js/viz-kit.js"></script>
+<script src="js/viz-sort.js"></script>
+<script src="js/viz-graph.js"></script>
+<script src="js/viz-string.js"></script>
+<script src="js/viz-dp.js"></script>
+<script src="js/viz-dp2.js"></script>
+<script src="js/viz-math.js"></script>
+<script src="js/viz-geo.js"></script>
+<script src="js/viz-misc.js"></script>
+</body>
+</html>
