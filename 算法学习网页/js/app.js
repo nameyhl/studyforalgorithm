@@ -29,6 +29,7 @@
   var curLang = safeGet(LKEY) || 'javascript';
   var collapsed = {};          // 章节折叠状态（会话内）
   var searching = false;
+  var activeTag = 'all';       // 目录标签筛选：all / 二叉树
 
   /* ===== 索引 ===== */
   var ITEM_MAP = {};
@@ -407,6 +408,19 @@
   }
 
   /* ===== 导航 ===== */
+  function navItemHtml(it) {
+    var c = CH_MAP[it.chapter];
+    var tags = (it.tags || []).join(' ');
+    return '<a class="nav-item" href="#/' + it.id + '" data-route="#/' + it.id + '" data-id="' + it.id + '" data-tags="' + esc(tags) + '">' +
+      '<span class="no">' + it.no + '</span>' +
+      '<span class="tt-wrap"><span class="tt">' + esc(it.title) + '</span>' +
+      '<span class="meta"><span class="ch">' + esc(c ? c.title : '') + '</span>' +
+      ((it.tags || []).length ? '<span class="mark">' + esc(it.tags[0]) + '</span>' : '') +
+      '</span></span>' +
+      '<span class="lv lv' + it.difficulty + '">' + esc(it.level) + '</span>' +
+      '<span class="dot"></span></a>';
+  }
+
   function buildNav() {
     var html = '<a class="nav-item" href="#/" data-route="#/">' +
       '<span class="no">◆</span><span class="tt">概览</span></a>';
@@ -418,22 +432,28 @@
     ];
 
     LEVELS.forEach(function (lv) {
-      var list = ORDER.filter(function (it) { return it.difficulty === lv.d; });
+      var list = ORDER.filter(function (it) {
+        var tagged = activeTag === 'all' || (it.tags || []).indexOf(activeTag) >= 0;
+        var special = CH_MAP[it.chapter] && CH_MAP[it.chapter].special;
+        return it.difficulty === lv.d && tagged && !special;
+      });
       if (!list.length) return;
       html += '<div class="nav-group" data-ch="L' + lv.d + '">' +
         '<div class="nav-group-title" data-ch="L' + lv.d + '">' +
         '<span class="num">' + list.length + '</span><span>' + lv.name + '</span></div>' +
-        '<div class="nav-items">' +
-        list.map(function (it) {
-          var c = CH_MAP[it.chapter];
-          return '<a class="nav-item" href="#/' + it.id + '" data-route="#/' + it.id + '" data-id="' + it.id + '">' +
-            '<span class="no">' + it.no + '</span>' +
-            '<span class="tt-wrap"><span class="tt">' + esc(it.title) + '</span>' +
-            '<span class="ch">' + esc(c ? c.title : '') + '</span></span>' +
-            '<span class="lv lv' + lv.d + '">' + lv.name + '</span>' +
-            '<span class="dot"></span></a>';
-        }).join('') +
-        '</div></div>';
+        '<div class="nav-items">' + list.map(navItemHtml).join('') + '</div></div>';
+    });
+
+    // 独立专题分组（如二叉树专题），不参与难度分组
+    D.chapters.filter(function (c) { return c.special; }).forEach(function (c) {
+      var list = c.items.filter(function (it) {
+        return activeTag === 'all' || (it.tags || []).indexOf(activeTag) >= 0;
+      });
+      if (!list.length) return;
+      html += '<div class="nav-group" data-ch="' + c.id + '">' +
+        '<div class="nav-group-title" data-ch="' + c.id + '">' +
+        '<span class="num">专</span><span>' + esc(c.title) + '</span></div>' +
+        '<div class="nav-items">' + list.map(navItemHtml).join('') + '</div></div>';
     });
 
     html += '<div class="nav-group" data-ch="pages">' +
@@ -463,6 +483,23 @@
     });
 
     updateProgress();
+  }
+
+  // 目录标签筛选（全部 / 二叉树）
+  function bindTagFilter() {
+    var box = document.getElementById('tag-filter');
+    if (!box) return;
+    box.addEventListener('click', function (e) {
+      var btn = e.target.closest('.tag-btn');
+      if (!btn) return;
+      activeTag = btn.getAttribute('data-tag') || 'all';
+      box.querySelectorAll('.tag-btn').forEach(function (b) {
+        b.classList.toggle('active', b === btn);
+      });
+      collapsed = {};
+      buildNav();
+      markActive(location.hash || '#/');
+    });
   }
 
   function markActive(route) {
@@ -586,6 +623,7 @@
       '<span class="tag">第 ' + ch.num + ' 章 · ' + esc(ch.title) + '</span>' +
       '<span class="tag ghost">No. ' + it.no + '</span>' +
       '<span class="tag lv lv' + it.difficulty + '">' + esc(it.level) + '</span>' +
+      ((it.tags || []).indexOf('二叉树') >= 0 ? '<span class="tag mark">二叉树</span>' : '') +
       '</div>' +
       '<h1>' + esc(it.title) + '</h1>' +
       '<div class="sub">' + esc(ch.title) + ' · JavaScript / Python 双语言实现</div>' +
@@ -834,6 +872,7 @@
     window.addEventListener('hashchange', onHash);
 
     search.addEventListener('input', function () { applySearch(search.value); });
+    bindTagFilter();
 
     document.getElementById('menu-btn').addEventListener('click', openSidebar);
     scrim.addEventListener('click', closeSidebar);

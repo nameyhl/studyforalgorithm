@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>算法学习手册 · 交互版</title>
-<meta name="description" content="40 个常用算法的原理、JavaScript / Python 实现、常见题型与易错点。">
+<meta name="description" content="44 个常用算法的原理、JavaScript / Python 实现、常见题型与易错点。">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/visual.css">
 </head>
@@ -15,7 +15,7 @@
       <div class="logo">A</div>
       <div class="brand-text">
         <div class="brand-title">算法学习手册</div>
-        <div class="brand-sub">40 个算法 · 由易到难</div>
+        <div class="brand-sub">44 个算法 · 由易到难</div>
       </div>
     </div>
 
@@ -23,12 +23,17 @@
       <input id="search" type="search" placeholder="搜索算法、题型…（按 / 聚焦）" autocomplete="off">
     </div>
 
+    <div class="tag-filter" id="tag-filter">
+      <button class="tag-btn active" data-tag="all">全部</button>
+      <button class="tag-btn" data-tag="二叉树">二叉树</button>
+    </div>
+
     <nav class="nav" id="nav"></nav>
 
     <div class="progress-card">
       <div class="pc-head">
         <span>学习进度</span>
-        <span id="pc-num" class="pc-num">0 / 36</span>
+        <span id="pc-num" class="pc-num">0 / 44</span>
       </div>
       <div class="bar"><i id="pc-bar"></i></div>
     </div>
@@ -61,6 +66,7 @@
 <script src="js/viz-geo.js"></script>
 <script src="js/viz-misc.js"></script>
 <script src="js/viz-array.js"></script>
+<script src="js/viz-tree.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
